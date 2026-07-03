@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reel Viewer</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f0f10;
+      color: #f2f2f2;
+      padding: 3rem 1rem;
+    }
+    main { width: 100%; max-width: 480px; }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 1rem; }
+    p.sub { margin: 0 0 1.5rem; color: #9a9a9a; font-size: 0.9rem; }
+    form { display: flex; gap: 0.5rem; }
+    input {
+      flex: 1;
+      padding: 0.7rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid #333;
+      background: #1a1a1c;
+      color: #f2f2f2;
+      font-size: 0.95rem;
+    }
+    input:focus { outline: none; border-color: #6f7dff; }
+    button {
+      padding: 0.7rem 1.1rem;
+      border-radius: 10px;
+      border: none;
+      background: #6f7dff;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .error {
+      margin-top: 1rem;
+      padding: 0.8rem;
+      border-radius: 10px;
+      background: #3a1f22;
+      color: #ffb4b4;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .player { margin-top: 1.5rem; display: none; }
+    video { width: 100%; border-radius: 12px; background: #000; }
+    .meta { margin-top: 0.6rem; font-size: 0.85rem; color: #b8b8b8; }
+    .meta .title { color: #f2f2f2; font-weight: 600; }
+    .spinner { margin-top: 1rem; color: #9a9a9a; font-size: 0.9rem; display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Reel Viewer</h1>
+    <p class="sub">Paste an Instagram reel link to watch it without the popups.</p>
+    <form id="form">
+      <input id="url" type="text" placeholder="https://www.instagram.com/reel/..." autocomplete="off" />
+      <button id="submit" type="submit">Watch</button>
+    </form>
+    <div class="spinner" id="spinner">Resolving...</div>
+    <div class="error" id="error"></div>
+    <div class="player" id="player">
+      <video id="video" controls autoplay playsinline></video>
+      <div class="meta" id="meta"></div>
+    </div>
+  </main>
+  <script>
+    const form = document.getElementById("form");
+    const urlInput = document.getElementById("url");
+    const submit = document.getElementById("submit");
+    const errorEl = document.getElementById("error");
+    const spinner = document.getElementById("spinner");
+    const playerEl = document.getElementById("player");
+    const videoEl = document.getElementById("video");
+    const metaEl = document.getElementById("meta");
+
+    function showError(msg) {
+      errorEl.textContent = msg;
+      errorEl.style.display = "block";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.style.display = "none";
+      playerEl.style.display = "none";
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      spinner.style.display = "block";
+      submit.disabled = true;
+
+      try {
+        const res = await fetch("/api/resolve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urlInput.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "Something went wrong.");
+          return;
+        }
+        videoEl.src = data.stream_url;
+        videoEl.load();
+        metaEl.replaceChildren();
+        if (data.title) {
+          const t = document.createElement("div");
+          t.className = "title";
+          t.textContent = data.title;
+          metaEl.appendChild(t);
+        }
+        if (data.uploader) {
+          const u = document.createElement("div");
+          u.textContent = "@" + data.uploader;
+          metaEl.appendChild(u);
+        }
+        playerEl.style.display = "block";
+      } catch (err) {
+        showError("Network error. Is the server running?");
+      } finally {
+        spinner.style.display = "none";
+        submit.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

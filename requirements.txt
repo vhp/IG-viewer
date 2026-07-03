@@ -1,0 +1,8 @@
+# Pegged for reproducible installs. `make upgrade` is the only sanctioned way
+# to move off these versions. yt-dlp is a pre-release nightly (only the nightly
+# reliably resolves Instagram reels); the exact `.dev0` pin lets pip select it
+# without a global --pre flag.
+fastapi==0.139.0
+uvicorn[standard]==0.49.0
+httpx==0.28.1
+yt-dlp==2026.7.2.234458.dev0
